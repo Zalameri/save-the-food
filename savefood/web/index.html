@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2e7d50">
+  <title>لا تهدرين الأكل</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>لا تهدرين الأكل</h1>
+    <p id="summary" aria-live="polite">جاري التحميل…</p>
+  </header>
+  <main>
+    <section class="card" aria-labelledby="add-h">
+      <h2 id="add-h">إضافة أكل</h2>
+      <div class="chips" id="chips" aria-label="إضافة سريعة"></div>
+      <form id="add-form" autocomplete="off">
+        <label for="name">الاسم</label>
+        <input id="name" name="name" maxlength="60" required placeholder="مثلا: دجاج، حليب، خيار">
+        <label for="date">ينتهي في</label>
+        <input id="date" name="date" type="date">
+        <p id="hint" class="hint"></p>
+        <button type="submit" class="primary">إضافة</button>
+      </form>
+      <p id="msg" class="msg" role="alert"></p>
+    </section>
+
+    <section aria-labelledby="list-h">
+      <h2 id="list-h">ثلاجتك</h2>
+      <ul id="items" class="items"></ul>
+      <div id="empty" class="card empty" hidden>
+        <p>ما أضفتي شي للحين. أضيفي أكلك من فوق، أو جرّبي التطبيق ببيانات تجريبية.</p>
+        <button id="demo" class="primary">جرّبي ببيانات تجريبية</button>
+      </div>
+    </section>
+
+    <section id="recipes-sec" aria-labelledby="rec-h" hidden>
+      <h2 id="rec-h">وش أطبخ اليوم؟</h2>
+      <p class="hint">أفكار تستهلك الأكل اللي بيخرب أول.</p>
+      <div id="recipes"></div>
+    </section>
+
+    <section id="share" class="card tip" hidden>
+      <h2>ما راح تقدرين تستهلكينه؟</h2>
+      <p>شاركيه قبل لا يخرب: الأكل المطبوخ أو المغلق والسليم تقدرين تعطينه جيرانك أو أهلك، أو تسألين عن جمعية حفظ النعمة القريبة منك.
+        لا تشاركين أكل منتهي أو شكله مو سليم.</p>
+    </section>
+
+    <section class="card stats" aria-labelledby="st-h">
+      <h2 id="st-h">حصيلتك</h2>
+      <p id="stats"></p>
+      <button id="clear-demo" class="link" hidden>حذف البيانات التجريبية</button>
+    </section>
+  </main>
+  <footer>
+    <p>التواريخ المقترحة تقديرية فقط وليست نصيحة غذائية. افحصي الأكل بنفسك (الشكل والريحة) وتقيّدي بتاريخ العبوة.</p>
+    <p>البيانات تنحفظ على جهازك في ملف قاعدة بيانات محلي، ولا ترسل لأي جهة.</p>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

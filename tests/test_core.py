@@ -1,0 +1,127 @@
+import unittest
+from datetime import date
+
+from savefood import recipes, shelf, store, urgency
+from savefood.textnorm import mentions, normalize
+
+TODAY = date(2026, 12, 23)
+
+
+def rows(*pairs):
+    db = store.connect(":memory:")
+    for name, offset in pairs:
+        d = date.fromordinal(TODAY.toordinal() + offset)
+        store.add_item(db, name, d.isoformat(), TODAY)
+    return db, store.active_items(db)
+
+
+class TextTests(unittest.TestCase):
+    def test_normalize_removes_diacritics_and_unifies_letters(self):
+        self.assertEqual(normalize("طَماطِم"), "طماطم")
+        self.assertEqual(normalize("أرز"), normalize("ارز"))
+        self.assertEqual(normalize("جبنة"), normalize("جبنه"))
+
+    def test_mentions_ignores_article_and_matches_whole_words(self):
+        self.assertTrue(mentions("الطماطم", "طماطم"))
+        self.assertTrue(mentions("طماطم كرزية", "طماطم"))
+        self.assertTrue(mentions("بصلة", "بصل"))  # single item ending
+        self.assertFalse(mentions("لبنان", "لبن"))  # a different word
+        self.assertFalse(mentions("خسارة", "خس"))
+        self.assertTrue(mentions("Tomato", "tomato"))
+
+
+class ShelfTests(unittest.TestCase):
+    def test_known_and_unknown_foods(self):
+        self.assertEqual(shelf.suggest_days("دجاج مبرد"), (2, "دجاج نيء"))
+        self.assertEqual(shelf.suggest_days("الحليب"), (5, "حليب مفتوح"))
+        self.assertEqual(shelf.suggest_days("شي غريب"), (shelf.DEFAULT_DAYS, None))
+
+
+class UrgencyTests(unittest.TestCase):
+    def test_levels_at_the_boundaries(self):
+        got = [urgency.level(d) for d in (-1, 0, 1, 2, 3, 7, 8)]
+        self.assertEqual(got, ["expired", "today", "soon", "soon", "week", "week", "fine"])
+
+    def test_describe_in_arabic(self):
+        self.assertEqual(urgency.describe(0), "ينتهي اليوم")
+        self.assertEqual(urgency.describe(1), "ينتهي بكرة")
+        self.assertEqual(urgency.describe(-3), "منتهي من 3 أيام")
+
+    def test_bad_date_is_rejected(self):
+        with self.assertRaises(ValueError):
+            urgency.parse_day("23/12/2026")
+
+
+class StoreTests(unittest.TestCase):
+    def test_active_items_sorted_by_expiry(self):
+        _, r = rows(("لبن", 5), ("دجاج", 0), ("بيض", 12))
+        self.assertEqual([x["name"] for x in r], ["دجاج", "لبن", "بيض"])
+
+    def test_close_item_once_and_count(self):
+        db, r = rows(("لبن", 1))
+        self.assertTrue(store.close_item(db, r[0]["id"], "eaten", TODAY))
+        self.assertFalse(store.close_item(db, r[0]["id"], "wasted", TODAY))  # already closed
+        self.assertEqual(store.counts(db), {"eaten": 1, "shared": 0, "wasted": 0})
+        self.assertEqual(store.active_items(db), [])
+
+    def test_unknown_status_rejected(self):
+        db, r = rows(("لبن", 1))
+        with self.assertRaises(ValueError):
+            store.close_item(db, r[0]["id"], "x'; DROP TABLE items;--", TODAY)
+
+    def test_sql_in_name_is_stored_as_text(self):
+        db = store.connect(":memory:")
+        evil = "x'); DROP TABLE items;--"
+        store.add_item(db, evil, "2026-12-30", TODAY)
+        self.assertEqual(store.active_items(db)[0]["name"], evil)
+
+    def test_schema_is_idempotent(self):
+        db = store.connect(":memory:")
+        db.executescript(store.SCHEMA)  # running it twice must not fail
+
+    def test_clear_demo_only_removes_demo_rows(self):
+        db = store.connect(":memory:")
+        store.add_item(db, "حليب", "2026-12-30", TODAY)
+        store.add_item(db, "دجاج", "2026-12-24", TODAY, demo=True)
+        self.assertEqual(store.clear_demo(db), 1)
+        self.assertEqual([r["name"] for r in store.active_items(db)], ["حليب"])
+
+
+class RecipeTests(unittest.TestCase):
+    def test_urgent_ingredients_drive_the_suggestion(self):
+        _, r = rows(("طماطم", 1), ("بيض", 10), ("بصل", 14))
+        top = recipes.suggest(r, TODAY)
+        self.assertEqual(top[0]["name"], "شكشوكة")
+        self.assertEqual(top[0]["missing"], [])
+
+    def test_nothing_urgent_means_no_suggestion(self):
+        _, r = rows(("طماطم", 20), ("بيض", 20), ("بصل", 20))
+        self.assertEqual(recipes.suggest(r, TODAY), [])
+
+    def test_expired_food_is_never_suggested(self):
+        _, r = rows(("دجاج", -1), ("رز", 10), ("بصل", 10))
+        names = [x["name"] for x in recipes.suggest(r, TODAY)]
+        self.assertNotIn("أرز بالدجاج", names)
+        usable, expired = recipes.classify(r, TODAY)
+        self.assertEqual([e["name"] for e in expired], ["دجاج"])
+
+    def test_missing_ingredient_is_listed_but_needs_half_the_main_ones(self):
+        _, r = rows(("بيض", 1))
+        top = recipes.suggest(r, TODAY, limit=10)
+        names = {x["name"]: x for x in top}
+        self.assertIn("أومليت خضار", names)  # eggs + any veg: 1 of 2 groups is enough
+        self.assertNotIn("شكشوكة", names)  # only 1 of 3 groups
+        self.assertEqual(names["أومليت خضار"]["missing"], ["خضار"])
+
+    def test_more_urgent_item_ranks_higher(self):
+        _, r = rows(("موز", 0), ("حليب", 20), ("خبز", 20), ("بيض", 20))
+        top = recipes.suggest(r, TODAY, limit=10)
+        self.assertIn(top[0]["name"], ("سموذي موز وحليب", "كيك الموز"))
+
+    def test_every_recipe_has_steps_and_ingredients(self):
+        for rc in recipes.RECIPES:
+            self.assertTrue(rc.steps and rc.ingredients and rc.minutes > 0, rc.name)
+
+
+if __name__ == "__main__":
+    unittest.main()

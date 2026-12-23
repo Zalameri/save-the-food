@@ -1,0 +1,142 @@
+'use strict';
+// User text is only ever written with textContent, so a food name can never run as code.
+const QUICK = ['دجاج', 'حليب', 'بيض', 'طماطم', 'خيار', 'لبن', 'خبز', 'جبن'];
+const $ = (id) => document.getElementById(id);
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+async function api(method, path, body) {
+  let res;
+  try {
+    res = await fetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch (e) {
+    throw new Error('ما فيه اتصال بالخادم. شغّلي التطبيق من جديد أو تأكدي من الشبكة.');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'صار خطأ');
+  return data;
+}
+
+function say(text) { $('msg').textContent = text || ''; }
+
+function renderItems(state) {
+  const ul = $('items');
+  ul.replaceChildren();
+  for (const it of state.items) {
+    const li = el('li', 'item ' + it.level);
+    li.dataset.id = it.id;
+    const top = el('div', 'top');
+    top.append(el('span', 'nm', it.name), el('span', 'badge', it.text));
+    const acts = el('div', 'acts');
+    for (const [status, label, cls] of [['eaten', 'أكلته ✓', ''], ['shared', 'شاركته', ''], ['wasted', 'رميته', 'bad']]) {
+      const b = el('button', cls, label);
+      b.type = 'button';
+      b.dataset.status = status;
+      b.addEventListener('click', () => act(it.id, status));
+      acts.append(b);
+    }
+    li.append(top, el('div', 'hint', 'ينتهي ' + it.expiresOn), acts);
+    ul.append(li);
+  }
+  $('empty').hidden = state.items.length > 0;
+}
+
+function renderRecipes(state) {
+  const box = $('recipes');
+  box.replaceChildren();
+  for (const r of state.recipes) {
+    const card = el('article', 'recipe');
+    card.append(el('h3', '', r.name), el('p', 'meta', `${r.minutes} دقيقة · تستخدمين: ${r.uses.join('، ')}`));
+    if (r.missing.length) card.append(el('p', 'miss', 'ناقص: ' + r.missing.join('، ')));
+    const d = el('details');
+    d.append(el('summary', '', 'الخطوات'));
+    const ol = el('ol');
+    for (const s of r.steps) ol.append(el('li', '', s));
+    d.append(ol);
+    card.append(d);
+    box.append(card);
+  }
+  $('recipes-sec').hidden = state.recipes.length === 0;
+}
+
+function render(state) {
+  const urgent = state.items.filter((i) => ['expired', 'today', 'soon'].includes(i.level));
+  const expired = state.items.filter((i) => i.level === 'expired').length;
+  let s = 'ثلاجتك فاضية، أضيفي أول عنصر.';
+  if (state.items.length) {
+    s = urgent.length - expired > 0
+      ? `${urgent.length - expired} عناصر تنتهي خلال يومين، لا تنسين تستهلكينها.`
+      : 'ما فيه شي يخرب خلال يومين 👌';
+    if (expired) s += ` وفيه ${expired} منتهي، افحصيه وتخلصي منه إذا خرب.`;
+  }
+  $('summary').textContent = s;
+  renderItems(state);
+  renderRecipes(state);
+  $('share').hidden = !state.items.some((i) => i.level === 'today' || i.level === 'soon');
+  const st = state.stats;
+  const saved = st.eaten + st.shared;
+  $('stats').textContent = saved + st.wasted === 0
+    ? 'بتظهر هنا حصيلتك لما تقفلين أول عنصر.'
+    : `استفدتي من ${saved} عنصر (${st.eaten} أكلتيه و${st.shared} شاركتيه)، ورميتي ${st.wasted}.`;
+  $('clear-demo').hidden = !state.items.some((i) => i.demo);
+}
+
+async function load() {
+  try { render(await api('GET', '/api/state')); }
+  catch (e) { $('summary').textContent = e.message; }
+}
+
+async function act(id, status) {
+  say('');
+  try { render(await api('POST', `/api/items/${id}/${status}`)); } catch (e) { say(e.message); }
+}
+
+async function suggestDate() {
+  const name = $('name').value.trim();
+  if (!name) { $('hint').textContent = ''; return; }
+  try {
+    const s = await api('GET', '/api/shelf?name=' + encodeURIComponent(name));
+    $('date').value = s.expiresOn;
+    $('hint').textContent = s.label
+      ? `المعتاد لـ${s.label}: ${s.days} أيام. عدّلي التاريخ إذا يختلف.`
+      : `ما أعرف هالأكل، اقترحت ${s.days} أيام. عدّلي التاريخ من العبوة.`;
+  } catch (e) { /* offline: keep the date the user typed */ }
+}
+
+async function add(name, date) {
+  say('');
+  try {
+    render(await api('POST', '/api/items', date ? { name, expiresOn: date } : { name }));
+    $('name').value = '';
+    $('hint').textContent = '';
+  } catch (e) { say(e.message); }
+}
+
+function init() {
+  for (const q of QUICK) {
+    const b = el('button', '', '+ ' + q);
+    b.type = 'button';
+    b.addEventListener('click', () => add(q));
+    $('chips').append(b);
+  }
+  $('name').addEventListener('change', suggestDate);
+  $('name').addEventListener('blur', suggestDate);
+  $('add-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    add($('name').value.trim(), $('date').value);
+  });
+  $('demo').addEventListener('click', async () => { try { render(await api('POST', '/api/demo')); } catch (e) { say(e.message); } });
+  $('clear-demo').addEventListener('click', async () => { try { render(await api('POST', '/api/demo/clear')); } catch (e) { say(e.message); } });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  load();
+}
+init();

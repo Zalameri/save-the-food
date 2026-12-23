@@ -1,0 +1,17 @@
+{
+  "name": "save-the-food-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser smoke test for Save the Food (the app itself is Python; Node is only used for this test)",
+  "scripts": {
+    "e2e": "node e2e/smoke.mjs",
+    "screenshots": "node e2e/smoke.mjs --screenshots"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
