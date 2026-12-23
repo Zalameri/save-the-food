@@ -14,7 +14,8 @@ An Arabic-first, installable web app that answers two questions about your fridg
 - **Recipe ideas** ("وش أطبخ اليوم؟"): 14 home recipes are scored by how much of what you have they use up, weighting
   items that expire first. Recipes need at least half of their main ingredients and at least one item expiring within a
   week. Expired food is never suggested. Missing ingredients are listed.
-- Mark an item as eaten, shared or thrown away; the tally shows how much you used instead of wasting.
+- Mark an item as eaten, shared or thrown away; the tally shows how much you used instead of wasting. A mis-tap can be
+  undone ("تراجعي"), and the expiry date of an item can be edited after you read the package.
 - Gentle pointer to share food that you cannot finish (neighbours, family, a local food-saving charity).
 - Demo mode with seed data; works offline once opened (service worker); installable as a PWA.
 
@@ -39,7 +40,7 @@ except on localhost). Android: menu → *Add to Home screen*. iPhone: Share → 
 
 ## Tests
 ```bash
-python3 -m unittest discover -s tests -v     # 28 unit and API tests, no dependencies
+python3 -m unittest discover -s tests -v     # 30 unit and API tests, no dependencies
 npm ci && npx playwright install chromium && npm run e2e   # browser test at 360 px width
 ```
 The browser test runs the real server with a throw-away database and checks: demo data, urgent items first, no sideways
@@ -58,7 +59,7 @@ savefood/
   web/          index.html, app.js (textContent only), style.css, sw.js, manifest, icons
 ```
 API: `GET /api/state`, `GET /api/shelf?name=`, `POST /api/items`, `POST /api/items/<id>/<eaten|shared|wasted>`,
-`POST /api/demo`, `POST /api/demo/clear`. Input is validated (name length, ISO dates, body size 4 KB); responses carry
+`POST /api/items/<id>/undo`, `POST /api/items/<id>/expiry` (`{"expiresOn": "YYYY-MM-DD"}`), `POST /api/demo`, `POST /api/demo/clear`. Input is validated (name length, ISO dates, body size 4 KB); responses carry
 a Content-Security-Policy and `nosniff`.
 
 ## Limits (honest)

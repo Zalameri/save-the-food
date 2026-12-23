@@ -50,3 +50,8 @@ button:focus-visible, input:focus-visible { outline:3px solid #ffb300; outline-o
 footer { max-width:640px; margin:0 auto; padding:10px 14px 28px; color:var(--mut); font-size:.85rem; }
 footer p { margin:4px 0; }
 @media (prefers-reduced-motion: no-preference) { .item { transition: transform .12s; } }
+.msg.ok { color:var(--g); min-height:0; }
+.edit-row { display:flex; gap:8px; align-items:center; margin-top:8px; }
+.edit-row input { flex:1 1 auto; min-width:0; }
+.edit-row .primary { width:auto; margin-top:0; padding:0 18px; }
+.acts .link { flex:1 1 100%; }

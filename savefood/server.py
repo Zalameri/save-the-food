@@ -35,6 +35,10 @@ class App:
         return {"today": today.isoformat(), "items": items, "stats": store.counts(self.db),
                 "recipes": recipes.suggest(rows, today)}
 
+    def _check_range(self, exp, today):
+        if exp < today - timedelta(days=365) or exp > today + timedelta(days=3650):
+            raise ValueError("التاريخ بعيد جدا")
+
     def add(self, body):
         name = " ".join(str(body.get("name", "")).split())
         if not name or len(name) > MAX_NAME:
@@ -44,13 +48,24 @@ class App:
             exp = urgency.parse_day(str(body["expiresOn"]))
         else:
             exp = today + timedelta(days=shelf.suggest_days(name)[0])
-        if exp < today - timedelta(days=365) or exp > today + timedelta(days=3650):
-            raise ValueError("التاريخ بعيد جدا")
+        self._check_range(exp, today)
         store.add_item(self.db, name, exp.isoformat(), today)
         return self.state()
 
     def close(self, item_id, status):
         if not store.close_item(self.db, item_id, status, self.today_fn()):
+            raise LookupError("ما لقيت هالعنصر")
+        return self.state()
+
+    def undo(self, item_id):
+        if not store.reopen_item(self.db, item_id):
+            raise LookupError("ما لقيت هالعنصر")
+        return self.state()
+
+    def set_expiry(self, item_id, body):
+        exp = urgency.parse_day(str(body.get("expiresOn", "")))
+        self._check_range(exp, self.today_fn())
+        if not store.set_expiry(self.db, item_id, exp.isoformat()):
             raise LookupError("ما لقيت هالعنصر")
         return self.state()
 
@@ -128,6 +143,10 @@ def make_handler(app: App):
                 parts = path.strip("/").split("/")
                 if len(parts) == 4 and parts[:2] == ["api", "items"] and parts[3] in store.CLOSED:
                     return self._send(200, app.close(int(parts[2]), parts[3]))
+                if len(parts) == 4 and parts[:2] == ["api", "items"] and parts[3] == "undo":
+                    return self._send(200, app.undo(int(parts[2])))
+                if len(parts) == 4 and parts[:2] == ["api", "items"] and parts[3] == "expiry":
+                    return self._send(200, app.set_expiry(int(parts[2]), body))
                 self._send(404, {"error": "غير موجود"})
             except LookupError as e:
                 self._send(404, {"error": str(e)})

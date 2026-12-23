@@ -44,6 +44,11 @@ function renderItems(state) {
       b.addEventListener('click', () => act(it.id, status));
       acts.append(b);
     }
+    const edit = el('button', 'link', 'عدّلي التاريخ');
+    edit.type = 'button';
+    edit.dataset.edit = '1';
+    edit.addEventListener('click', () => editDate(li, it));
+    acts.append(edit);
     li.append(top, el('div', 'hint', 'ينتهي ' + it.expiresOn), acts);
     ul.append(li);
   }
@@ -95,9 +100,46 @@ async function load() {
   catch (e) { $('summary').textContent = e.message; }
 }
 
+const WORDS = { eaten: 'أكلته', shared: 'شاركته', wasted: 'رميته' };
+
+function offerUndo(id, name, status) {
+  const box = $('undo');
+  box.replaceChildren(el('span', '', `سجّلت «${name}» كـ ${WORDS[status]}. `));
+  const b = el('button', 'link', 'تراجعي');
+  b.type = 'button';
+  b.addEventListener('click', async () => {
+    box.replaceChildren();
+    try { render(await api('POST', `/api/items/${id}/undo`)); } catch (e) { say(e.message); }
+  });
+  box.append(b);
+}
+
 async function act(id, status) {
   say('');
-  try { render(await api('POST', `/api/items/${id}/${status}`)); } catch (e) { say(e.message); }
+  const name = (document.querySelector(`.item[data-id="${id}"] .nm`) || {}).textContent || 'العنصر';
+  try {
+    render(await api('POST', `/api/items/${id}/${status}`));
+    offerUndo(id, name, status);
+  } catch (e) { say(e.message); }
+}
+
+function editDate(li, it) {
+  if (li.querySelector('.edit-row')) return;
+  const row = el('div', 'edit-row');
+  const input = el('input');
+  input.type = 'date';
+  input.value = it.expiresOn;
+  input.setAttribute('aria-label', 'تاريخ الانتهاء الجديد');
+  const save = el('button', 'primary', 'حفظ');
+  save.type = 'button';
+  save.addEventListener('click', async () => {
+    say('');
+    try { render(await api('POST', `/api/items/${it.id}/expiry`, { expiresOn: input.value })); }
+    catch (e) { say(e.message); }
+  });
+  row.append(input, save);
+  li.append(row);
+  input.focus();
 }
 
 async function suggestDate() {

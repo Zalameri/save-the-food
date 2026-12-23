@@ -73,6 +73,22 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('.item').length === 0);
   assert.match(await page.locator('#stats').innerText(), /أكلتيه/);
 
+  // 4b. A mis-tap on "رميته" can be undone, and an expiry date can be edited.
+  await page.getByRole('button', { name: '+ لبن' }).click();
+  await page.locator('.item').first().waitFor();
+  await page.getByRole('button', { name: 'رميته' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.item').length === 0);
+  await page.getByRole('button', { name: 'تراجعي' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.item').length === 1);
+  await page.getByRole('button', { name: 'عدّلي التاريخ' }).click();
+  const far = new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10);
+  await page.locator('.edit-row input').fill(far);
+  await page.locator('.edit-row').getByRole('button', { name: 'حفظ' }).click();
+  await page.waitForFunction(() => /أسبوع|أيام|يوم/.test(document.querySelector('.item .badge').textContent) && !document.querySelector('.edit-row'));
+  assert.ok((await page.locator('.item .hint').first().innerText()).includes(far), 'the new date is shown');
+  await page.getByRole('button', { name: 'أكلته ✓' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.item').length === 0);
+
   // 5. Typing a name fills the date from the shelf-life table; a hostile name stays text.
   await page.locator('#name').fill('حليب');
   await page.locator('#name').blur();

@@ -50,6 +50,25 @@ def close_item(db, item_id: int, status: str, today: date) -> bool:
     return cur.rowcount == 1
 
 
+def reopen_item(db, item_id: int) -> bool:
+    """Undo a close (a mis-tap on "wasted"): put a closed item back on the shelf."""
+    cur = db.execute(
+        "UPDATE items SET status = 'active', closed_on = NULL WHERE id = ? AND status != 'active'",
+        (item_id,),
+    )
+    db.commit()
+    return cur.rowcount == 1
+
+
+def set_expiry(db, item_id: int, expires_on: str) -> bool:
+    cur = db.execute(
+        "UPDATE items SET expires_on = ? WHERE id = ? AND status = 'active'",
+        (expires_on, item_id),
+    )
+    db.commit()
+    return cur.rowcount == 1
+
+
 def counts(db) -> dict:
     out = {s: 0 for s in CLOSED}
     for row in db.execute("SELECT status, COUNT(*) AS n FROM items WHERE status != 'active' GROUP BY status"):

@@ -52,6 +52,29 @@ class ApiTests(unittest.TestCase):
         item = st["items"][0]
         self.assertEqual((item["expiresOn"], item["days"], item["level"]), ("2026-12-25", 2, "soon"))
 
+    def test_undo_restores_a_closed_item_and_fixes_the_tally(self):
+        _, st = self.js("POST", "/api/items", {"name": "خيار"})
+        iid = st["items"][0]["id"]
+        before = st["stats"]["wasted"]
+        _, st = self.js("POST", f"/api/items/{iid}/wasted")
+        self.assertEqual((len(st["items"]), st["stats"]["wasted"]), (0, before + 1))
+        code, st = self.js("POST", f"/api/items/{iid}/undo")
+        self.assertEqual((code, len(st["items"]), st["stats"]["wasted"]), (200, 1, before))
+        code, _ = self.js("POST", f"/api/items/{iid}/undo")  # already active: nothing to undo
+        self.assertEqual(code, 404)
+
+    def test_set_expiry_changes_the_date_and_validates(self):
+        _, st = self.js("POST", "/api/items", {"name": "جبن"})
+        iid = st["items"][0]["id"]
+        code, st = self.js("POST", f"/api/items/{iid}/expiry", {"expiresOn": "2026-12-30"})
+        self.assertEqual((code, st["items"][0]["days"]), (200, 7))
+        for bad in ({}, {"expiresOn": "غلط"}, {"expiresOn": "2999-01-01"}):
+            code, _ = self.js("POST", f"/api/items/{iid}/expiry", bad)
+            self.assertEqual(code, 400, bad)
+        self.js("POST", f"/api/items/{iid}/eaten")
+        code, _ = self.js("POST", f"/api/items/{iid}/expiry", {"expiresOn": "2026-12-31"})
+        self.assertEqual(code, 404)  # a closed item cannot be edited
+
     def test_add_validates_input(self):
         for bad in ({}, {"name": "  "}, {"name": "x" * 61}, {"name": "حليب", "expiresOn": "غلط"},
                     {"name": "حليب", "expiresOn": "2999-01-01"}):
