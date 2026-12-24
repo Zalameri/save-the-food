@@ -16,6 +16,8 @@ An Arabic-first, installable web app that answers two questions about your fridg
   week. Expired food is never suggested. Missing ingredients are listed.
 - Mark an item as eaten, shared or thrown away; the tally shows how much you used instead of wasting. A mis-tap can be
   undone ("تراجعي"), and the expiry date of an item can be edited after you read the package.
+- **Freezing tip**: chicken, meat, bread, bananas, berries, rice and soup that expire today or within 2 days show a
+  short "freeze it" hint (a general tip, not a food-safety guarantee).
 - Gentle pointer to share food that you cannot finish (neighbours, family, a local food-saving charity).
 - Demo mode with seed data; works offline once opened (service worker); installable as a PWA.
 
@@ -40,18 +42,18 @@ except on localhost). Android: menu → *Add to Home screen*. iPhone: Share → 
 
 ## Tests
 ```bash
-python3 -m unittest discover -s tests -v     # 30 unit and API tests, no dependencies
+python3 -m unittest discover -s tests -v     # 34 unit and API tests, no dependencies
 npm ci && npx playwright install chromium && npm run e2e   # browser test at 360 px width
 ```
 The browser test runs the real server with a throw-away database and checks: demo data, urgent items first, no sideways
 scrolling at 360 px, one-tap add, shelf-life date suggestion, a hostile food name stays plain text (no script runs),
-and the app shell opens offline. CI (`.github/workflows/ci.yml`) runs both.
+a freezing tip for urgent food, and the app shell opens offline. CI (`.github/workflows/ci.yml`) runs both.
 
 ## How it is built
 ```
 savefood/
   textnorm.py   Arabic normalisation + whole-word matching
-  shelf.py      typical fridge days per food (pre-fills the date)
+  shelf.py      typical fridge days per food (pre-fills the date) + freezing tips
   urgency.py    days left -> level and Arabic text
   recipes.py    recipe table + scoring (weights: today 4, soon 3, week 1.5, fine 1; +2 if nothing to buy)
   store.py      SQLite (parameterised queries, idempotent schema)

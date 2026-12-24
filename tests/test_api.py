@@ -52,6 +52,16 @@ class ApiTests(unittest.TestCase):
         item = st["items"][0]
         self.assertEqual((item["expiresOn"], item["days"], item["level"]), ("2026-12-25", 2, "soon"))
 
+    def test_freeze_tip_only_for_freezable_food_that_is_about_to_go_off(self):
+        _, st = self.js("POST", "/api/items", {"name": "دجاج"})  # 2 days left: soon
+        self.assertIn("جمّد", st["items"][0]["freezeTip"])
+        _, st = self.js("POST", "/api/items", {"name": "دجاج", "expiresOn": "2026-12-30"})  # 7 days: not urgent
+        self.assertNotIn("freezeTip", [i for i in st["items"] if i["days"] == 7][0])
+        _, st = self.js("POST", "/api/items", {"name": "خبز", "expiresOn": "2026-12-20"})  # already expired
+        self.assertNotIn("freezeTip", [i for i in st["items"] if i["days"] < 0][0])
+        _, st = self.js("POST", "/api/items", {"name": "خيار", "expiresOn": "2026-12-24"})  # not freezable
+        self.assertNotIn("freezeTip", [i for i in st["items"] if i["name"] == "خيار"][0])
+
     def test_undo_restores_a_closed_item_and_fixes_the_tally(self):
         _, st = self.js("POST", "/api/items", {"name": "خيار"})
         iid = st["items"][0]["id"]

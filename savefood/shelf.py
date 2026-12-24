@@ -36,3 +36,21 @@ def suggest_days(name: str) -> tuple[int, str | None]:
         if any(mentions(name, k) for k in keywords):
             return days, label
     return DEFAULT_DAYS, None
+
+
+# Foods that are commonly frozen at home to avoid waste. A general tip only, never a food-safety guarantee.
+FREEZABLE = [
+    (["دجاج", "فراخ", "لحم", "كباب", "مفروم"], "جمّديه قبل ما ينتهي، وذوّبيه في الثلاجة مو على الطاولة"),
+    (["خبز", "صامولي", "توست"], "جمّدي الشرايح وطلّعي اللي تحتاجينه"),
+    (["موز"], "قشّريه وجمّديه، يصلح للعصير والكيك"),
+    (["فراوله", "توت"], "جمّديه قطع، يصلح للعصير"),
+    (["رز", "ارز", "شوربه", "مرق"], "جمّديه في علب صغيرة وهو بارد"),
+]
+
+
+def freeze_tip(name: str) -> str | None:
+    """A short Arabic freezing tip for foods that freeze well, else None."""
+    for keywords, tip in FREEZABLE:
+        if any(mentions(name, k) for k in keywords):
+            return tip
+    return None

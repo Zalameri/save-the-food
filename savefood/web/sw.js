@@ -1,4 +1,4 @@
-const CACHE = 'savefood-v2';
+const CACHE = 'savefood-v3';
 const SHELL = ['/', '/style.css', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

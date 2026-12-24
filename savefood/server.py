@@ -20,8 +20,14 @@ DEMO = [("دجاج", 0), ("طماطم", 1), ("بيض", 12), ("بصل", 15), ("ل
 
 def item_json(row, today):
     d = urgency.days_left(row["expires_on"], today)
-    return {"id": row["id"], "name": row["name"], "expiresOn": row["expires_on"], "days": d,
-            "level": urgency.level(d), "text": urgency.describe(d), "demo": bool(row["demo"])}
+    level = urgency.level(d)
+    item = {"id": row["id"], "name": row["name"], "expiresOn": row["expires_on"], "days": d,
+            "level": level, "text": urgency.describe(d), "demo": bool(row["demo"])}
+    if level in ("today", "soon"):  # only worth showing when it is about to go off (never for expired food)
+        tip = shelf.freeze_tip(row["name"])
+        if tip:
+            item["freezeTip"] = tip
+    return item
 
 
 class App:

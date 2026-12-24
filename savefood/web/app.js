@@ -49,7 +49,9 @@ function renderItems(state) {
     edit.dataset.edit = '1';
     edit.addEventListener('click', () => editDate(li, it));
     acts.append(edit);
-    li.append(top, el('div', 'hint', 'ينتهي ' + it.expiresOn), acts);
+    li.append(top, el('div', 'hint', 'ينتهي ' + it.expiresOn));
+    if (it.freezeTip) li.append(el('div', 'hint freeze', '❄️ ' + it.freezeTip));
+    li.append(acts);
     ul.append(li);
   }
   $('empty').hidden = state.items.length > 0;

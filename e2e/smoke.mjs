@@ -47,6 +47,7 @@ try {
   assert.ok((await page.locator('.recipe').count()) >= 1, 'recipes are suggested');
   const firstClass = await page.locator('.item').first().getAttribute('class');
   assert.match(firstClass, /expired/, 'the most urgent item is first');
+  assert.ok((await page.locator('.hint.freeze').count()) >= 1, 'a freezing tip shows for food about to go off');
 
   // 2. No sideways scrolling at 360 px.
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

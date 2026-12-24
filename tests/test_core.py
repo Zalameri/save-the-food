@@ -37,6 +37,14 @@ class ShelfTests(unittest.TestCase):
         self.assertEqual(shelf.suggest_days("شي غريب"), (shelf.DEFAULT_DAYS, None))
 
 
+class FreezeTipTests(unittest.TestCase):
+    def test_tip_for_freezable_foods_only(self):
+        self.assertIn("جمّد", shelf.freeze_tip("الدجاج"))
+        self.assertIn("جمّد", shelf.freeze_tip("موز"))
+        self.assertIsNone(shelf.freeze_tip("خيار"))
+        self.assertIsNone(shelf.freeze_tip("بيض"))
+
+
 class UrgencyTests(unittest.TestCase):
     def test_levels_at_the_boundaries(self):
         got = [urgency.level(d) for d in (-1, 0, 1, 2, 3, 7, 8)]
