@@ -11,7 +11,7 @@ An Arabic-first, installable web app that answers two questions about your fridg
 - Add food in one tap (quick buttons) or by name. The expiry date is pre-filled from a small table of typical fridge
   days (for example raw chicken 2 days, milk 5 days); you can always type the date from the package.
 - The list is sorted by urgency and colour-coded: expired, today, within 2 days, this week, fine.
-- **Recipe ideas** ("وش أطبخ اليوم؟"): 14 home recipes are scored by how much of what you have they use up, weighting
+- **Recipe ideas** ("وش أطبخ اليوم؟"): 21 home recipes are scored by how much of what you have they use up, weighting
   items that expire first. Recipes need at least half of their main ingredients and at least one item expiring within a
   week. Expired food is never suggested. Missing ingredients are listed.
 - Mark an item as eaten, shared or thrown away; the tally shows how much you used instead of wasting. A mis-tap can be

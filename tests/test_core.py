@@ -118,6 +118,19 @@ class RecipeTests(unittest.TestCase):
         top = recipes.suggest(r, TODAY, limit=10)
         self.assertIn(top[0]["name"], ("سموذي موز وحليب", "كيك الموز"))
 
+    def test_new_recipes_cover_milk_and_pasta_leftovers(self):
+        _, r = rows(("حليب", 1), ("رز", 10))
+        names = [x["name"] for x in recipes.suggest(r, TODAY, limit=10)]
+        self.assertIn("رز بالحليب", names)
+        _, r = rows(("مكرونة", 2), ("طماطم", 2))
+        top = recipes.suggest(r, TODAY, limit=10)
+        pasta = next(x for x in top if x["name"] == "معكرونة بصلصة الطماطم")
+        self.assertEqual(pasta["missing"], ["جبن"])
+
+    def test_recipe_names_are_unique(self):
+        names = [rc.name for rc in recipes.RECIPES]
+        self.assertEqual(len(names), len(set(names)))
+
     def test_every_recipe_has_steps_and_ingredients(self):
         for rc in recipes.RECIPES:
             self.assertTrue(rc.steps and rc.ingredients and rc.minutes > 0, rc.name)
