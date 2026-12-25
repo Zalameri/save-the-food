@@ -76,6 +76,19 @@ def counts(db) -> dict:
     return out
 
 
+def counts_since(db, since: date) -> dict:
+    """Closed items from `since` (inclusive) on, e.g. the last 7 days. Demo rows are left out."""
+    out = {s: 0 for s in CLOSED}
+    rows = db.execute(
+        "SELECT status, COUNT(*) AS n FROM items "
+        "WHERE status != 'active' AND closed_on >= ? AND demo = 0 GROUP BY status",
+        (since.isoformat(),),
+    )
+    for row in rows:
+        out[row["status"]] = row["n"]
+    return out
+
+
 def clear_demo(db) -> int:
     cur = db.execute("DELETE FROM items WHERE demo = ?", (1,))
     db.commit()

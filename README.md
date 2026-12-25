@@ -18,6 +18,7 @@ An Arabic-first, installable web app that answers two questions about your fridg
   undone ("تراجعي"), and the expiry date of an item can be edited after you read the package.
 - **Freezing tip**: chicken, meat, bread, bananas, berries, rice and soup that expire today or within 2 days show a
   short "freeze it" hint (a general tip, not a food-safety guarantee).
+- **Last 7 days.** The tally card also shows what was eaten, shared or thrown away in the last 7 days (demo items are not counted).
 - Gentle pointer to share food that you cannot finish (neighbours, family, a local food-saving charity).
 - Demo mode with seed data; works offline once opened (service worker); installable as a PWA.
 

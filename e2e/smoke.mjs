@@ -73,6 +73,7 @@ try {
   await page.getByRole('button', { name: 'أكلته ✓' }).click();
   await page.waitForFunction(() => document.querySelectorAll('.item').length === 0);
   assert.match(await page.locator('#stats').innerText(), /أكلتيه/);
+  assert.match(await page.locator('#week').innerText(), /آخر 7 أيام/);
 
   // 4b. A mis-tap on "رميته" can be undone, and an expiry date can be edited.
   await page.getByRole('button', { name: '+ لبن' }).click();

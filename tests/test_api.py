@@ -111,6 +111,21 @@ class ApiTests(unittest.TestCase):
         code, _ = self.js("POST", f"/api/items/{iid}/eaten")
         self.assertEqual(code, 404)
 
+    def test_week_summary_counts_only_last_seven_days_and_skips_demo(self):
+        from datetime import timedelta
+        mem = store.connect(":memory:")
+        for name, closed, status, demo in [
+            ("a", TODAY, "eaten", False), ("b", TODAY - timedelta(days=6), "wasted", False),
+            ("c", TODAY - timedelta(days=7), "wasted", False), ("d", TODAY, "shared", True)]:
+            i = store.add_item(mem, name, TODAY.isoformat(), TODAY - timedelta(days=9), demo=demo)
+            store.close_item(mem, i, status, closed)
+        week = store.counts_since(mem, TODAY - timedelta(days=6))
+        self.assertEqual(week, {"eaten": 1, "shared": 0, "wasted": 1})
+        _, st = self.js("POST", "/api/items", {"name": "لبن"})
+        _, st = self.js("POST", f"/api/items/{st['items'][0]['id']}/eaten")
+        self.assertIn("week", st)
+        self.assertGreaterEqual(st["week"]["eaten"], 1)
+
     def test_unknown_action_is_404(self):
         self.assertEqual(self.js("POST", "/api/items/1/explode")[0], 404)
 

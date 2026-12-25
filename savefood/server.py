@@ -39,6 +39,7 @@ class App:
         rows = store.active_items(self.db)
         items = sorted((item_json(r, today) for r in rows), key=lambda i: (i["days"], i["id"]))
         return {"today": today.isoformat(), "items": items, "stats": store.counts(self.db),
+                "week": store.counts_since(self.db, today - timedelta(days=6)),
                 "recipes": recipes.suggest(rows, today)}
 
     def _check_range(self, exp, today):

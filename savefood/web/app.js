@@ -94,6 +94,11 @@ function render(state) {
   $('stats').textContent = saved + st.wasted === 0
     ? 'بتظهر هنا حصيلتك لما تقفلين أول عنصر.'
     : `استفدتي من ${saved} عنصر (${st.eaten} أكلتيه و${st.shared} شاركتيه)، ورميتي ${st.wasted}.`;
+  const wk = state.week || { eaten: 0, shared: 0, wasted: 0 };
+  const wkSaved = wk.eaten + wk.shared;
+  $('week').textContent = wkSaved + wk.wasted === 0 ? ''
+    : wk.wasted === 0 ? `آخر 7 أيام: استفدتي من ${wkSaved} عنصر وما رميتي شي 👏`
+    : `آخر 7 أيام: استفدتي من ${wkSaved} ورميتي ${wk.wasted}.`;
   $('clear-demo').hidden = !state.items.some((i) => i.demo);
 }
 
