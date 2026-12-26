@@ -49,6 +49,14 @@ try {
   assert.match(firstClass, /expired/, 'the most urgent item is first');
   assert.ok((await page.locator('.hint.freeze').count()) >= 1, 'a freezing tip shows for food about to go off');
 
+  // 1b. The share button builds a message with the urgent food (no navigator.share here, so it opens a WhatsApp link).
+  await page.evaluate(() => { window.__opened = null; window.open = (u) => { window.__opened = u; return null; }; });
+  await page.evaluate(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
+  await page.locator('#share-btn').click();
+  const opened = await page.evaluate(() => window.__opened);
+  assert.ok(opened && opened.startsWith('https://wa.me/?text='), 'share opens a WhatsApp link');
+  assert.ok(decodeURIComponent(opened).includes('•'), 'the shared text lists at least one food item');
+
   // 2. No sideways scrolling at 360 px.
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(overflow <= 0, `page scrolls sideways by ${overflow}px at 360px`);

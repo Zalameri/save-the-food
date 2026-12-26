@@ -26,6 +26,26 @@ async function api(method, path, body) {
   return data;
 }
 
+// Plain-text message listing food that expires today or within 2 days (no network call; the user chooses where to send it).
+function shareText(items) {
+  const soon = items.filter((i) => i.level === 'today' || i.level === 'soon');
+  if (!soon.length) return '';
+  const lines = soon.map((i) => `• ${i.name} (${i.text})`);
+  return ['عندي أكل بيخرب قريب، تبين منه؟', ...lines].join('\n');
+}
+
+async function shareList() {
+  const text = shareText(lastItems);
+  if (!text) return;
+  if (navigator.share) {
+    try { await navigator.share({ text }); } catch (e) { /* user closed the share sheet */ }
+  } else {
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  }
+}
+
+let lastItems = [];
+
 function say(text) { $('msg').textContent = text || ''; }
 
 function renderItems(state) {
@@ -76,6 +96,7 @@ function renderRecipes(state) {
 }
 
 function render(state) {
+  lastItems = state.items;
   const urgent = state.items.filter((i) => ['expired', 'today', 'soon'].includes(i.level));
   const expired = state.items.filter((i) => i.level === 'expired').length;
   let s = 'ثلاجتك فاضية، أضيفي أول عنصر.';
@@ -183,6 +204,7 @@ function init() {
     e.preventDefault();
     add($('name').value.trim(), $('date').value);
   });
+  $('share-btn').addEventListener('click', shareList);
   $('demo').addEventListener('click', async () => { try { render(await api('POST', '/api/demo')); } catch (e) { say(e.message); } });
   $('clear-demo').addEventListener('click', async () => { try { render(await api('POST', '/api/demo/clear')); } catch (e) { say(e.message); } });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

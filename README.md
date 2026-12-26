@@ -19,7 +19,8 @@ An Arabic-first, installable web app that answers two questions about your fridg
 - **Freezing tip**: chicken, meat, bread, bananas, berries, rice and soup that expire today or within 2 days show a
   short "freeze it" hint (a general tip, not a food-safety guarantee).
 - **Last 7 days.** The tally card also shows what was eaten, shared or thrown away in the last 7 days (demo items are not counted).
-- Gentle pointer to share food that you cannot finish (neighbours, family, a local food-saving charity).
+- Gentle pointer to share food that you cannot finish (neighbours, family, a local food-saving charity), with a button that
+  builds a short message listing what expires within 2 days and opens the phone's share sheet (or WhatsApp on a computer). Nothing is sent by the app itself.
 - Demo mode with seed data; works offline once opened (service worker); installable as a PWA.
 
 The smart part is deliberately local and explainable: Arabic text normalisation (diacritics, alef/ta marbuta variants,
@@ -43,7 +44,7 @@ except on localhost). Android: menu → *Add to Home screen*. iPhone: Share → 
 
 ## Tests
 ```bash
-python3 -m unittest discover -s tests -v     # 34 unit and API tests, no dependencies
+python3 -m unittest discover -s tests -v     # 35 unit and API tests, no dependencies
 npm ci && npx playwright install chromium && npm run e2e   # browser test at 360 px width
 ```
 The browser test runs the real server with a throw-away database and checks: demo data, urgent items first, no sideways
