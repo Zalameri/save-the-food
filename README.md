@@ -44,7 +44,7 @@ except on localhost). Android: menu → *Add to Home screen*. iPhone: Share → 
 
 ## Tests
 ```bash
-python3 -m unittest discover -s tests -v     # 35 unit and API tests, no dependencies
+python3 -m unittest discover -s tests -v     # 37 unit and API tests, no dependencies
 npm ci && npx playwright install chromium && npm run e2e   # browser test at 360 px width
 ```
 The browser test runs the real server with a throw-away database and checks: demo data, urgent items first, no sideways

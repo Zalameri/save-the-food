@@ -36,6 +36,15 @@ class ShelfTests(unittest.TestCase):
         self.assertEqual(shelf.suggest_days("الحليب"), (5, "حليب مفتوح"))
         self.assertEqual(shelf.suggest_days("شي غريب"), (shelf.DEFAULT_DAYS, None))
 
+    def test_cooked_dishes_are_not_treated_as_raw_meat(self):
+        # "كبسة دجاج" is a cooked dish; it must not match the raw chicken entry.
+        self.assertEqual(shelf.suggest_days("كبسة دجاج"), (3, "أكل مطبوخ"))
+        self.assertEqual(shelf.suggest_days("مندي لحم"), (3, "أكل مطبوخ"))
+
+    def test_juice_is_not_treated_as_whole_fruit(self):
+        self.assertEqual(shelf.suggest_days("عصير برتقال"), (5, "عصير مفتوح"))
+        self.assertEqual(shelf.suggest_days("برتقال"), (14, "حمضيات"))
+
 
 class FreezeTipTests(unittest.TestCase):
     def test_tip_for_freezable_foods_only(self):
