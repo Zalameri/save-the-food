@@ -36,6 +36,18 @@ class ShelfTests(unittest.TestCase):
         self.assertEqual(shelf.suggest_days("الحليب"), (5, "حليب مفتوح"))
         self.assertEqual(shelf.suggest_days("شي غريب"), (shelf.DEFAULT_DAYS, None))
 
+    def test_cooked_words_override_raw_meat_and_fish(self):
+        # "دجاج مشوي" / "سمك مقلي" are cooked leftovers (3 days), not raw chicken (2) or raw fish (1).
+        for name in ["دجاج مشوي", "لحم مقلي", "سمك مشوي", "شيش طاووق", "برجر لحم", "بيتزا"]:
+            self.assertEqual(shelf.suggest_days(name), (3, "أكل مطبوخ"), name)
+        # The raw entries still work.
+        self.assertEqual(shelf.suggest_days("دجاج نيء"), (2, "دجاج نيء"))
+        self.assertEqual(shelf.suggest_days("سمك"), (1, "سمك"))
+
+    def test_eish_is_bread(self):
+        self.assertEqual(shelf.suggest_days("عيش"), (3, "خبز"))
+        self.assertIsNotNone(shelf.freeze_tip("عيش"))
+
     def test_cooked_dishes_are_not_treated_as_raw_meat(self):
         # "كبسة دجاج" is a cooked dish; it must not match the raw chicken entry.
         self.assertEqual(shelf.suggest_days("كبسة دجاج"), (3, "أكل مطبوخ"))
