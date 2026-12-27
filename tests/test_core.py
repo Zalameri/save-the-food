@@ -144,6 +144,26 @@ class RecipeTests(unittest.TestCase):
         pasta = next(x for x in top if x["name"] == "معكرونة بصلصة الطماطم")
         self.assertEqual(pasta["missing"], ["جبن"])
 
+    def test_perishables_that_had_no_recipe_now_get_one(self):
+        # Leafy greens, mushrooms, cabbage family and fruit used to get no idea at all.
+        cases = [
+            (("خس", 1), ("خيار", 5), "سلطة خضراء بالليمون"),
+            (("سبانخ", 1), ("بيض", 5), "سبانخ بالبيض"),
+            (("فراولة", 1), ("حليب", 5), "سموذي فواكه"),
+            (("تفاح", 2), ("ليمون", 9), "سلطة فواكه"),
+            (("فطر", 1), ("بصل", 4), "فطر مقلي بالثوم"),
+            (("بروكلي", 2), ("جبن", 6), "قرنبيط أو بروكلي بالفرن"),
+        ]
+        for a, b, expected in cases:
+            _, r = rows(a, b)
+            names = [x["name"] for x in recipes.suggest(r, TODAY, limit=20)]
+            self.assertIn(expected, names, (a, b))
+
+    def test_expired_greens_are_not_suggested(self):
+        _, r = rows(("خس", -1), ("خيار", 5))
+        for x in recipes.suggest(r, TODAY, limit=20):
+            self.assertNotIn("خس", x["uses"])
+
     def test_recipe_names_are_unique(self):
         names = [rc.name for rc in recipes.RECIPES]
         self.assertEqual(len(names), len(set(names)))
