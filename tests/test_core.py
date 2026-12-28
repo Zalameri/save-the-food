@@ -53,6 +53,22 @@ class ShelfTests(unittest.TestCase):
         self.assertEqual(shelf.suggest_days("كبسة دجاج"), (3, "أكل مطبوخ"))
         self.assertEqual(shelf.suggest_days("مندي لحم"), (3, "أكل مطبوخ"))
 
+    def test_more_saudi_fridge_foods_have_their_own_entry(self):
+        # Found by probing 50 common foods: these used to fall to the 4-day default or to a wrong entry.
+        self.assertEqual(shelf.suggest_days("ورق عنب"), (3, "أكل مطبوخ"))  # was "fruit", 7 days
+        self.assertEqual(shelf.suggest_days("سلمون"), (1, "سمك"))
+        self.assertEqual(shelf.suggest_days("ستيك"), (2, "لحم نيء"))
+        self.assertEqual(shelf.suggest_days("كبدة"), (2, "لحم نيء"))
+        self.assertEqual(shelf.suggest_days("نقانق"), (7, "لحوم مصنّعة"))
+        self.assertEqual(shelf.suggest_days("تونة مفتوحة"), (3, "معلبات مفتوحة"))
+        self.assertEqual(shelf.suggest_days("بامية"), (6, "خضار"))
+        self.assertEqual(shelf.suggest_days("عنب"), (7, "فاكهة"))  # real grapes are unchanged
+
+    def test_dry_milk_is_not_opened_fresh_milk(self):
+        self.assertEqual(shelf.suggest_days("حليب مجفف")[0], 30)
+        self.assertEqual(shelf.suggest_days("حليب بودرة")[0], 30)
+        self.assertEqual(shelf.suggest_days("حليب"), (5, "حليب مفتوح"))
+
     def test_juice_is_not_treated_as_whole_fruit(self):
         self.assertEqual(shelf.suggest_days("عصير برتقال"), (5, "عصير مفتوح"))
         self.assertEqual(shelf.suggest_days("برتقال"), (14, "حمضيات"))
