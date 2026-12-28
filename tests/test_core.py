@@ -187,6 +187,23 @@ class RecipeTests(unittest.TestCase):
             names = [x["name"] for x in recipes.suggest(r, TODAY, limit=20)]
             self.assertIn(expected, names, (a, b))
 
+    def test_pantry_staples_tuna_foul_hummus_get_recipes(self):
+        cases = [
+            (("تونة", 2), ("خيار", 4), "سلطة تونة"),
+            (("فول", 1), ("طماطم", 3), "فول بالطماطم والليمون"),
+            (("حمص", 2), ("ليمون", 6), "حمص بالليمون والثوم"),
+        ]
+        for a, b, expected in cases:
+            _, r = rows(a, b)
+            hit = next((x for x in recipes.suggest(r, TODAY, limit=20) if x["name"] == expected), None)
+            self.assertIsNotNone(hit, (a, b))
+            self.assertLessEqual(len(hit["missing"]), 1)
+        # A lemon alone must not trigger the foul or hummus recipes.
+        _, r = rows(("ليمون", 1))
+        names = [x["name"] for x in recipes.suggest(r, TODAY, limit=20)]
+        self.assertNotIn("فول بالطماطم والليمون", names)
+        self.assertNotIn("حمص بالليمون والثوم", names)
+
     def test_expired_greens_are_not_suggested(self):
         _, r = rows(("خس", -1), ("خيار", 5))
         for x in recipes.suggest(r, TODAY, limit=20):

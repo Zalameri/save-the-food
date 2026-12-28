@@ -18,10 +18,11 @@ class Recipe:
     minutes: int
     ingredients: tuple[tuple[str, tuple[str, ...]], ...]  # (label, any-of keywords)
     steps: tuple[str, ...]
+    must: int = 0  # the first `must` ingredient groups are required (a lemon alone is not a hummus recipe)
 
 
-def _r(name, minutes, ingredients, steps):
-    return Recipe(name, minutes, tuple((lab, tuple(kw)) for lab, kw in ingredients), tuple(steps))
+def _r(name, minutes, ingredients, steps, must=0):
+    return Recipe(name, minutes, tuple((lab, tuple(kw)) for lab, kw in ingredients), tuple(steps), must)
 
 
 RECIPES = [
@@ -82,6 +83,12 @@ RECIPES = [
        ["قطّعي الفطر شرائح وأضيفيه لمقلاة ساخنة.", "قلّبيه 5 دقائق مع الثوم أو البصل والزبدة حتى يحمر.", "تبّليه بالملح والفلفل."]),
     _r("قرنبيط أو بروكلي بالفرن", 25, [("خضار", ["قرنبيط", "بروكلي", "كرنب", "ملفوف"]), ("جبن", ["جبن", "جبنه", "زبده"])],
        ["قطّعي الخضار زهرات وتبّليها بالزيت والملح.", "ادخليها الفرن 210° 15 دقيقة.", "انثري الجبن فوقها 5 دقائق إضافية."]),
+    _r("سلطة تونة", 10, [("تونة", ["تونه"]), ("خضار", ["خيار", "طماطم", "بندوره", "خس", "جرجير", "ذره", "بصل"]), ("ليمون", ["ليمون", "لبن", "زبادي"])],
+       ["صفّي التونة من الزيت أو الماء وفتّتيها.", "قطّعي الخضار مكعبات صغيرة واخلطيها مع التونة.", "رشي الليمون أو أضيفي ملعقة لبن وتبّلي بالملح والفلفل."], must=1),
+    _r("فول بالطماطم والليمون", 10, [("فول", ["فول"]), ("طماطم أو بصل", ["طماطم", "بندوره", "بصل"])],
+       ["سخّني الفول في قدر صغير مع قليل من الماء.", "أضيفي الطماطم أو البصل مقطعين وعصير ليمون وزيت الزيتون.", "قدّميه ساخناً مع الخبز."], must=1),
+    _r("حمص بالليمون والثوم", 10, [("حمص", ["حمص"]), ("ليمون أو ثوم", ["ليمون", "ثوم", "طحينه", "لبن", "زبادي"])],
+       ["اهرسي الحمص المسلوق أو المعلّب بالشوكة أو بالخلاط.", "أضيفي الليمون والثوم والطحينة أو اللبن وقليلاً من الماء حتى يصير ناعماً.", "ضعي فوقه زيت الزيتون وقدّميه مع الخبز أو الخضار."], must=1),
 ]
 
 
@@ -101,15 +108,19 @@ def suggest(items, today: date, limit: int = 3) -> list[dict]:
     out = []
     for r in RECIPES:
         used, missing, score, urgent = [], [], 0.0, False
-        for label, keywords in r.ingredients:
+        for pos, (label, keywords) in enumerate(r.ingredients):
             hit = next((u for u in usable if any(mentions(u["name"], k) for k in keywords)), None)
             if hit is None:
                 missing.append(label)
+                if pos < r.must:
+                    break
                 continue
             used.append(hit["name"])
             score += WEIGHT[hit["level"]]
             urgent = urgent or hit["level"] in ("today", "soon", "week")
         total = len(r.ingredients)
+        if any(label in missing for label, _ in r.ingredients[:r.must]):
+            continue
         if not urgent or len(used) * 2 < total:
             continue
         score += 2.0 if not missing else 0.0  # nothing to buy is a big plus
