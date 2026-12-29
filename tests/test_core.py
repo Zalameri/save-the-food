@@ -73,6 +73,19 @@ class ShelfTests(unittest.TestCase):
         self.assertEqual(shelf.suggest_days("عصير برتقال"), (5, "عصير مفتوح"))
         self.assertEqual(shelf.suggest_days("برتقال"), (14, "حمضيات"))
 
+    def test_pickles_and_ready_food_do_not_match_the_fresh_ingredient(self):
+        self.assertEqual(shelf.suggest_days("خيار مخلل")[0], 30)  # was fresh cucumber, 5 days
+        self.assertEqual(shelf.suggest_days("خيار"), (5, "خيار"))
+        self.assertEqual(shelf.suggest_days("ساندويتش دجاج")[0], 3)  # was raw chicken, 2 days
+        self.assertEqual(shelf.suggest_days("كيك موز")[0], 3)  # was fresh banana, 4 days
+        self.assertEqual(shelf.suggest_days("موز"), (4, "موز"))
+        self.assertEqual(shelf.suggest_days("سلطة")[0], 2)
+
+    def test_common_foods_that_used_to_get_the_default(self):
+        for name, days in [("حلوم", 10), ("تمر", 30), ("ثوم", 21), ("مانجو", 5), ("حبحب", 4), ("مايونيز", 30)]:
+            self.assertEqual(shelf.suggest_days(name)[0], days, name)
+            self.assertIsNotNone(shelf.suggest_days(name)[1], name)
+
 
 class FreezeTipTests(unittest.TestCase):
     def test_tip_for_freezable_foods_only(self):
