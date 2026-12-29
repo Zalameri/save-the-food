@@ -73,6 +73,25 @@ class ApiTests(unittest.TestCase):
         code, _ = self.js("POST", f"/api/items/{iid}/undo")  # already active: nothing to undo
         self.assertEqual(code, 404)
 
+    def test_cook_closes_the_recipe_ingredients_as_eaten(self):
+        for n in ("بيض", "طماطم", "بصل"):
+            self.js("POST", "/api/items", {"name": n, "expiresOn": "2026-12-24"})
+        _, st = self.js("GET", "/api/state")
+        recipe = next(r for r in st["recipes"] if r["name"] == "شكشوكة")
+        self.assertEqual(len(recipe["usesIds"]), 3)
+        before = st["stats"]["eaten"]
+        code, st = self.js("POST", "/api/recipes/cook", {"ids": recipe["usesIds"]})
+        self.assertEqual((code, st["stats"]["eaten"]), (200, before + 3))
+        self.assertEqual(sorted(st["closedIds"]), sorted(recipe["usesIds"]))
+        self.assertFalse([i for i in st["items"] if i["id"] in recipe["usesIds"]])
+        code, _ = self.js("POST", "/api/recipes/cook", {"ids": recipe["usesIds"]})  # already closed
+        self.assertEqual(code, 404)
+
+    def test_cook_rejects_bad_input(self):
+        for body in ({}, {"ids": []}, {"ids": "1"}, {"ids": [True]}, {"ids": ["1"]}, {"ids": list(range(21))}):
+            code, _ = self.js("POST", "/api/recipes/cook", body)
+            self.assertEqual(code, 400, body)
+
     def test_set_expiry_changes_the_date_and_validates(self):
         _, st = self.js("POST", "/api/items", {"name": "جبن"})
         iid = st["items"][0]["id"]

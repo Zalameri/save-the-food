@@ -57,6 +57,13 @@ try {
   assert.ok(opened && opened.startsWith('https://wa.me/?text='), 'share opens a WhatsApp link');
   assert.ok(decodeURIComponent(opened).includes('•'), 'the shared text lists at least one food item');
 
+  // 1b. "I cooked this" closes the recipe's ingredients as eaten and can be undone.
+  const itemsBefore = await page.locator('.item').count();
+  await page.locator('.recipe .cook').first().click();
+  await page.waitForFunction((n) => document.querySelectorAll('.item').length < n, itemsBefore);
+  await page.getByRole('button', { name: 'تراجعي' }).click();
+  await page.waitForFunction((n) => document.querySelectorAll('.item').length === n, itemsBefore);
+
   // 2. No sideways scrolling at 360 px.
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(overflow <= 0, `page scrolls sideways by ${overflow}px at 360px`);

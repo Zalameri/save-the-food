@@ -107,7 +107,7 @@ def suggest(items, today: date, limit: int = 3) -> list[dict]:
     usable, _ = classify(items, today)
     out = []
     for r in RECIPES:
-        used, missing, score, urgent = [], [], 0.0, False
+        used, used_ids, missing, score, urgent = [], [], [], 0.0, False
         for pos, (label, keywords) in enumerate(r.ingredients):
             hit = next((u for u in usable if any(mentions(u["name"], k) for k in keywords)), None)
             if hit is None:
@@ -116,6 +116,7 @@ def suggest(items, today: date, limit: int = 3) -> list[dict]:
                     break
                 continue
             used.append(hit["name"])
+            used_ids.append(hit["id"])
             score += WEIGHT[hit["level"]]
             urgent = urgent or hit["level"] in ("today", "soon", "week")
         total = len(r.ingredients)
@@ -125,7 +126,7 @@ def suggest(items, today: date, limit: int = 3) -> list[dict]:
             continue
         score += 2.0 if not missing else 0.0  # nothing to buy is a big plus
         out.append({
-            "name": r.name, "minutes": r.minutes, "uses": used, "missing": missing,
+            "name": r.name, "minutes": r.minutes, "uses": used, "usesIds": used_ids, "missing": missing,
             "steps": list(r.steps), "score": round(score, 2),
         })
     out.sort(key=lambda x: (-x["score"], x["minutes"], x["name"]))

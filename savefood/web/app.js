@@ -90,6 +90,10 @@ function renderRecipes(state) {
     for (const s of r.steps) ol.append(el('li', '', s));
     d.append(ol);
     card.append(d);
+    const cook = el('button', 'primary cook', 'طبختها ✓ (سجّلي المكوّنات كمأكولة)');
+    cook.type = 'button';
+    cook.addEventListener('click', () => cookRecipe(r));
+    card.append(cook);
     box.append(card);
   }
   $('recipes-sec').hidden = state.recipes.length === 0;
@@ -148,6 +152,27 @@ async function act(id, status) {
   try {
     render(await api('POST', `/api/items/${id}/${status}`));
     offerUndo(id, name, status);
+  } catch (e) { say(e.message); }
+}
+
+async function cookRecipe(r) {
+  say('');
+  try {
+    const st = await api('POST', '/api/recipes/cook', { ids: r.usesIds });
+    render(st);
+    const box = $('undo');
+    box.replaceChildren(el('span', '', `سجّلت مكوّنات «${r.name}» كمأكولة. `));
+    const b = el('button', 'link', 'تراجعي');
+    b.type = 'button';
+    b.addEventListener('click', async () => {
+      box.replaceChildren();
+      try {
+        let last;
+        for (const id of st.closedIds) last = await api('POST', `/api/items/${id}/undo`);
+        render(last);
+      } catch (e) { say(e.message); }
+    });
+    box.append(b);
   } catch (e) { say(e.message); }
 }
 

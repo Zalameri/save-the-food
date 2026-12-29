@@ -16,6 +16,8 @@ An Arabic-first, installable web app that answers two questions about your fridg
   week. Expired food is never suggested. Missing ingredients are listed.
 - Mark an item as eaten, shared or thrown away; the tally shows how much you used instead of wasting. A mis-tap can be
   undone ("تراجعي"), and the expiry date of an item can be edited after you read the package.
+- **"I cooked it" button** on every recipe: one tap marks the ingredients it used as eaten (with undo), so the list and
+  the tally stay true without closing each item by hand.
 - **Freezing tip**: chicken, meat, bread, bananas, berries, rice and soup that expire today or within 2 days show a
   short "freeze it" hint (a general tip, not a food-safety guarantee).
 - **Last 7 days.** The tally card also shows what was eaten, shared or thrown away in the last 7 days (demo items are not counted).
@@ -44,7 +46,7 @@ except on localhost). Android: menu → *Add to Home screen*. iPhone: Share → 
 
 ## Tests
 ```bash
-python3 -m unittest discover -s tests -v     # 46 unit and API tests, no dependencies
+python3 -m unittest discover -s tests -v     # 48 unit and API tests, no dependencies
 npm ci && npx playwright install chromium && npm run e2e   # browser test at 360 px width
 ```
 The browser test runs the real server with a throw-away database and checks: demo data, urgent items first, no sideways
@@ -63,7 +65,7 @@ savefood/
   web/          index.html, app.js (textContent only), style.css, sw.js, manifest, icons
 ```
 API: `GET /api/state`, `GET /api/shelf?name=`, `POST /api/items`, `POST /api/items/<id>/<eaten|shared|wasted>`,
-`POST /api/items/<id>/undo`, `POST /api/items/<id>/expiry` (`{"expiresOn": "YYYY-MM-DD"}`), `POST /api/demo`, `POST /api/demo/clear`. Input is validated (name length, ISO dates, body size 4 KB); responses carry
+`POST /api/items/<id>/undo`, `POST /api/recipes/cook` (`{"ids": [..]}`, at most 20 ids), `POST /api/items/<id>/expiry` (`{"expiresOn": "YYYY-MM-DD"}`), `POST /api/demo`, `POST /api/demo/clear`. Input is validated (name length, ISO dates, body size 4 KB); responses carry
 a Content-Security-Policy and `nosniff`.
 
 ## Limits (honest)

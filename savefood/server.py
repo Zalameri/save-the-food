@@ -76,6 +76,20 @@ class App:
             raise LookupError("ما لقيت هالعنصر")
         return self.state()
 
+    def cook(self, body):
+        """"I cooked this": close the recipe's ingredients as eaten in one go. Unknown or closed ids are skipped."""
+        ids = body.get("ids")
+        if (not isinstance(ids, list) or not 1 <= len(ids) <= 20
+                or not all(isinstance(i, int) and not isinstance(i, bool) for i in ids)):
+            raise ValueError("قائمة العناصر غير صالحة")
+        today = self.today_fn()
+        done = [i for i in dict.fromkeys(ids) if store.close_item(self.db, i, "eaten", today)]
+        if not done:
+            raise LookupError("ما لقيت عناصر لهالوصفة")
+        state = self.state()
+        state["closedIds"] = done
+        return state
+
     def demo(self):
         today = self.today_fn()
         for name, offset in DEMO:
@@ -143,6 +157,8 @@ def make_handler(app: App):
                 body = self._body()
                 if path == "/api/items":
                     return self._send(201, app.add(body))
+                if path == "/api/recipes/cook":
+                    return self._send(200, app.cook(body))
                 if path == "/api/demo":
                     return self._send(200, app.demo())
                 if path == "/api/demo/clear":
